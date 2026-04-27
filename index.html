@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Italské flashkarty</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: #f5f4f0;
+      color: #1a1a18;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 540px;
+    }
+
+    header { margin-bottom: 1.75rem; }
+    header h1 { font-size: 20px; font-weight: 600; color: #1a1a18; margin-bottom: 4px; }
+    header p { font-size: 13px; color: #888780; }
+
+    .deck-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+    .tab {
+      padding: 6px 14px;
+      font-size: 13px;
+      border: 1px solid #d3d1c7;
+      border-radius: 20px;
+      cursor: pointer;
+      color: #5f5e5a;
+      background: transparent;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .tab:hover { background: #eceae4; }
+    .tab.active {
+      background: #185FA5;
+      color: #e6f1fb;
+      border-color: #185FA5;
+      font-weight: 600;
+    }
+
+    .progress-bar {
+      height: 3px;
+      background: #d3d1c7;
+      border-radius: 2px;
+      margin-bottom: 1.75rem;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #185FA5;
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .card-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .flip-container {
+      width: 100%;
+      height: 230px;
+      perspective: 1200px;
+      cursor: pointer;
+      margin-bottom: 1rem;
+    }
+
+    .flipper {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+      border-radius: 16px;
+    }
+    .flip-container.flipped .flipper { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 16px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      border: 1px solid #d3d1c7;
+    }
+
+    .front { background: #ffffff; }
+    .back  { background: #e6f1fb; transform: rotateY(180deg); border-color: #b5d4f4; }
+
+    .card-lang {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      color: #185FA5;
+    }
+
+    .card-main {
+      font-size: 24px;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.35;
+      color: #1a1a18;
+    }
+    .back .card-main { color: #0c447c; }
+
+    .card-sub {
+      font-size: 13px;
+      color: #888780;
+      margin-top: 10px;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .back .card-sub { color: #185FA5; }
+
+    .hint {
+      font-size: 12px;
+      color: #b4b2a9;
+      margin-bottom: 1.25rem;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 9px 22px;
+      font-size: 14px;
+      border: 1px solid #d3d1c7;
+      border-radius: 10px;
+      cursor: pointer;
+      background: #ffffff;
+      color: #1a1a18;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: #eceae4; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+    .btn.primary { background: #185FA5; color: #e6f1fb; border-color: #185FA5; font-weight: 600; }
+    .btn.primary:hover { background: #0c447c; }
+
+    .counter {
+      font-size: 13px;
+      color: #888780;
+      min-width: 56px;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .card-main { font-size: 20px; }
+      .flip-container { height: 200px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Italské flashkarty</h1>
+    <p>Klikněte na kartičku pro zobrazení překladu</p>
+  </header>
+
+  <div class="deck-tabs" id="deckTabs"></div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+  <div class="card-area">
+    <div class="flip-container" id="flipCard" tabindex="0">
+      <div class="flipper" id="flipper">
+        <div class="card-face front">
+          <div class="card-lang">Italsky</div>
+          <div class="card-main" id="frontText"></div>
+          <div class="card-sub"  id="frontSub"></div>
+        </div>
+        <div class="card-face back">
+          <div class="card-lang">Česky</div>
+          <div class="card-main" id="backText"></div>
+          <div class="card-sub"  id="backSub"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hint" id="hintText">klikněte pro otočení</div>
+
+    <div class="controls">
+      <button class="btn" id="prevBtn">← zpět</button>
+      <span class="counter" id="counter"></span>
+      <button class="btn primary" id="nextBtn">další →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const decks = [
+  {
+    name: "Pozdravy",
+    cards: [
+      { it: "Ciao",         itSub: "(neformální pozdrav)",           cs: "Čau",           csSub: "" },
+      { it: "Buongiorno",   itSub: "",                               cs: "Dobrý den",     csSub: "(dopoledne)" },
+      { it: "Buonasera",    itSub: "",                               cs: "Dobrý večer",   csSub: "" },
+      { it: "Arrivederci",  itSub: "",                               cs: "Na shledanou",  csSub: "" },
+      { it: "Mi chiamo...", itSub: "",                               cs: "Jmenuji se...", csSub: "" },
+      { it: "Come stai?",   itSub: "",                               cs: "Jak se máš?",   csSub: "" },
+      { it: "Grazie",       itSub: "",                               cs: "Děkuji",        csSub: "" },
+      { it: "Prego",        itSub: "",                               cs: "Není zač",      csSub: "" },
+    ]
+  },
+  {
+    name: "Essere – být",
+    cards: [
+      { it: "io sono",     itSub: "",           cs: "já jsem",    csSub: "" },
+      { it: "tu sei",      itSub: "",           cs: "ty jsi",     csSub: "" },
+      { it: "lui / lei è", itSub: "",           cs: "on / ona je",csSub: "" },
+      { it: "noi siamo",   itSub: "",           cs: "my jsme",    csSub: "" },
+      { it: "voi siete",   itSub: "",           cs: "vy jste",    csSub: "" },
+      { it: "loro sono",   itSub: "",           cs: "oni jsou",   csSub: "" },
+      { it: "sono forte",  itSub: "(příklad)",  cs: "jsem silný", csSub: "" },
+      { it: "sei stanco",  itSub: "(příklad)",  cs: "jsi unavený",csSub: "" },
+    ]
+  },
+  {
+    name: "Avere – mít",
+    cards: [
+      { it: "ho",       itSub: "(io ho)",      cs: "mám",  csSub: "výsl. 'ó'" },
+      { it: "hai",      itSub: "(tu hai)",     cs: "máš",  csSub: "výsl. 'aj'" },
+      { it: "ha",       itSub: "(lui/lei ha)", cs: "má",   csSub: "výsl. 'a'" },
+      { it: "abbiamo",  itSub: "(noi)",        cs: "máme", csSub: "výsl. 'abbjámo'" },
+      { it: "avete",    itSub: "(voi)",        cs: "máte", csSub: "výsl. 'avéte'" },
+      { it: "hanno",    itSub: "(loro)",       cs: "mají", csSub: "výsl. 'anno'" },
+      { it: "ho fame",  itSub: "(příklad)",    cs: "mám hlad",  csSub: "" },
+      { it: "hai sete", itSub: "(příklad)",    cs: "máš žízeň", csSub: "" },
+    ]
+  },
+  {
+    name: "Gramatika",
+    cards: [
+      { it: "-o",      itSub: "(koncovka podst. jmen)", cs: "mužský rod",               csSub: "" },
+      { it: "-a",      itSub: "(koncovka podst. jmen)", cs: "ženský rod",               csSub: "" },
+      { it: "-o → -i", itSub: "",                       cs: "množné číslo (mužský)",    csSub: "" },
+      { it: "-a → -e", itSub: "",                       cs: "množné číslo (ženský)",    csSub: "" },
+      { it: "un",      itSub: "(neurčitý člen)",        cs: "nějaký (mužský rod)",      csSub: "" },
+      { it: "una",     itSub: "(neurčitý člen)",        cs: "nějaká (ženský rod)",      csSub: "" },
+      { it: "il",      itSub: "(určitý člen)",          cs: "ten (mužský rod)",         csSub: "" },
+      { it: "la",      itSub: "(určitý člen)",          cs: "ta (ženský rod)",          csSub: "" },
+    ]
+  }
+];
+
+let activeDeck = 0;
+let activeCard  = 0;
+let isFlipped   = false;
+
+const flipEl   = document.getElementById('flipCard');
+const prevBtn  = document.getElementById('prevBtn');
+const nextBtn  = document.getElementById('nextBtn');
+
+function buildTabs() {
+  const cont = document.getElementById('deckTabs');
+  cont.innerHTML = '';
+  decks.forEach((d, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (i === activeDeck ? ' active' : '');
+    btn.textContent = d.name;
+    btn.onclick = () => { activeDeck = i; activeCard = 0; isFlipped = false; buildTabs(); render(); };
+    cont.appendChild(btn);
+  });
+}
+
+function render() {
+  const deck = decks[activeDeck];
+  const card = deck.cards[activeCard];
+
+  isFlipped ? flipEl.classList.add('flipped') : flipEl.classList.remove('flipped');
+
+  document.getElementById('frontText').textContent = card.it;
+  document.getElementById('frontSub').textContent  = card.itSub;
+  document.getElementById('backText').textContent  = card.cs;
+  document.getElementById('backSub').textContent   = card.csSub;
+
+  const total = deck.cards.length;
+  document.getElementById('counter').textContent     = (activeCard + 1) + ' / ' + total;
+  document.getElementById('progressFill').style.width = ((activeCard + 1) / total * 100) + '%';
+  document.getElementById('hintText').textContent    = isFlipped ? 'klikněte pro skrytí' : 'klikněte pro otočení';
+
+  prevBtn.disabled = activeCard === 0;
+  nextBtn.disabled = activeCard === total - 1;
+}
+
+flipEl.addEventListener('click', () => { isFlipped = !isFlipped; render(); });
+flipEl.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); isFlipped = !isFlipped; render(); } });
+prevBtn.addEventListener('click', () => { if (activeCard > 0) { activeCard--; isFlipped = false; render(); } });
+nextBtn.addEventListener('click', () => { const deck = decks[activeDeck]; if (activeCard < deck.cards.length - 1) { activeCard++; isFlipped = false; render(); } });
+
+document.addEventListener('keydown', e => {
+  if (e.target === flipEl) return;
+  if (e.key === 'ArrowRight') nextBtn.click();
+  if (e.key === 'ArrowLeft')  prevBtn.click();
+  if (e.key === ' ')          { e.preventDefault(); isFlipped = !isFlipped; render(); }
+});
+
+buildTabs();
+render();
+</script>
+</body>
+</html>
