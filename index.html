@@ -23,9 +23,12 @@
       max-width: 540px;
     }
 
-    header { margin-bottom: 1.75rem; }
-    header h1 { font-size: 20px; font-weight: 600; color: #1a1a18; margin-bottom: 4px; }
-    header p { font-size: 13px; color: #888780; }
+    header { margin-bottom: 1.75rem; border-radius: 16px; overflow: hidden; position: relative; }
+    .header-img { width: 100%; height: 180px; object-fit: cover; object-position: center 20%; display: block; border-radius: 16px; }
+    .header-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.82) 0%, rgba(0,0,0,0.35) 60%, rgba(0,0,0,0.1) 100%); border-radius: 16px; display: flex; flex-direction: column; justify-content: flex-end; padding: 1.1rem 1.25rem; }
+    header h1 { font-size: 20px; font-weight: 700; color: #ffffff; margin-bottom: 3px; }
+    .header-quote { font-style: italic; color: #e0ddd6; font-size: 13px; margin-bottom: 1px; }
+    .header-author { font-size: 11px; color: #a09e98; }
 
     .deck-tabs {
       display: flex;
@@ -180,8 +183,12 @@
 <body>
 <div class="app">
   <header>
-    <h1>Italské flashkarty</h1>
-    <p>Klikněte na kartičku pro zobrazení překladu</p>
+    <img class="header-img" src="boxer.png" alt="Italský boxer" />
+    <div class="header-overlay">
+      <h1>Italština Rychle a zběsile I.</h1>
+      <p class="header-quote">"Kolik jazyků umíš, tolikrát můžeš dostat do držky."</p>
+      <p class="header-author">— Nejmenovaný italský boxer</p>
+    </div>
   </header>
 
   <div class="deck-tabs" id="deckTabs"></div>
